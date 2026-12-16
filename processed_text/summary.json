@@ -1,0 +1,44 @@
+{
+  "source_file": "captions.txt",
+  "source_caption_rows": 40455,
+  "unique_images": 8091,
+  "captions_per_image_distribution": {
+    "5": 8091
+  },
+  "split_seed": 42,
+  "split_ratios": {
+    "train": 0.8,
+    "val": 0.1,
+    "test": 0.1
+  },
+  "split_counts": {
+    "train": {
+      "images": 6472,
+      "captions": 32360
+    },
+    "val": {
+      "images": 809,
+      "captions": 4045
+    },
+    "test": {
+      "images": 810,
+      "captions": 4050
+    }
+  },
+  "vocabulary_min_frequency": 5,
+  "vocabulary_size_including_special_tokens": 2658,
+  "training_token_count": 349460,
+  "caption_token_length": {
+    "minimum": 1,
+    "maximum": 37,
+    "average": 10.82
+  },
+  "special_tokens": {
+    "<pad>": 0,
+    "<start>": 1,
+    "<end>": 2,
+    "<unk>": 3
+  },
+  "image_overlap_count": 0,
+  "all_images_accounted_for": true
+}
