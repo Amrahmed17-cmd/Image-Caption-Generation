@@ -6,7 +6,7 @@ from PIL import Image, UnidentifiedImageError
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms as T
 
-from src.vocab import END_IDX, PAD_IDX, START_IDX, Vocabulary
+from preprocessing.vocab import END_IDX, PAD_IDX, START_IDX, Vocabulary
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
@@ -129,8 +129,11 @@ class CaptionDataset(Dataset):
         return image, caption
 
 
-def make_collate_fn(pad_idx=PAD_IDX):
-    def collate(batch):
+class CollateFn:
+    def __init__(self, pad_idx=PAD_IDX):
+        self.pad_idx = pad_idx
+
+    def __call__(self, batch):
         if not batch:
             raise ValueError("Cannot create a batch from an empty list")
 
@@ -139,7 +142,7 @@ def make_collate_fn(pad_idx=PAD_IDX):
         max_length = int(lengths.max().item())
         padded_captions = torch.full(
             (len(captions), max_length),
-            pad_idx,
+            self.pad_idx,
             dtype=torch.long,
         )
 
@@ -148,7 +151,9 @@ def make_collate_fn(pad_idx=PAD_IDX):
 
         return torch.stack(images), padded_captions, lengths
 
-    return collate
+
+def make_collate_fn(pad_idx=PAD_IDX):
+    return CollateFn(pad_idx)
 
 
 def check_image_files(image_dir, records):

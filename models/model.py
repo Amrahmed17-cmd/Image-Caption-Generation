@@ -16,7 +16,7 @@ import torch
 import torch.nn as nn
 import torchvision.models as models
 
-from vocab import START_IDX
+from preprocessing.vocab import START_IDX
 
 
 class EncoderCNN(nn.Module):

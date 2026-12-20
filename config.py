@@ -3,8 +3,8 @@ from dataclasses import dataclass
 
 @dataclass
 class Config:
-    data_dir: str = "."
-    images_subdir: str = "img/Images"
+    data_dir: str = "data"
+    images_subdir: str = "images"
     processed_dir: str = "processed_text"
     captions_file: str = "captions.txt"
     checkpoint_dir: str = "checkpoints"

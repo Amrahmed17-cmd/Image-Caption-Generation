@@ -38,7 +38,7 @@ def save_checkpoint(path, model, optimizer, epoch, best_val, cfg, vocab):
 def load_for_inference(path, device):
     """Returns (model in eval mode, vocab, cfg) from a checkpoint file."""
     from model import CaptionModel
-    from vocab import Vocabulary
+    from preprocessing.vocab import Vocabulary
 
     ckpt = torch.load(path, map_location=device)
     cfg = Config(**ckpt["cfg"])
