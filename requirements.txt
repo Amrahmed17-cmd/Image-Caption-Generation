@@ -3,3 +3,7 @@ torchvision>=0.15
 pillow
 numpy
 tqdm
+matplotlib
+pandas
+gradio>=6
+pycocoevalcap

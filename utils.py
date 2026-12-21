@@ -1,4 +1,3 @@
-"""Small helpers shared by train.py / inference.py / the demo app."""
 import os
 import random
 from dataclasses import asdict
@@ -7,6 +6,8 @@ import numpy as np
 import torch
 
 from config import Config
+from models.model import CaptionModel
+from preprocessing.vocab import Vocabulary
 
 
 def set_seed(seed):
@@ -23,7 +24,6 @@ def get_device(name="auto"):
 
 
 def save_checkpoint(path, model, optimizer, epoch, best_val, cfg, vocab):
-    """Checkpoints are self-contained: weights + config + vocab (so inference needs only this file)."""
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     torch.save({
         "model": model.state_dict(),
@@ -36,13 +36,9 @@ def save_checkpoint(path, model, optimizer, epoch, best_val, cfg, vocab):
 
 
 def load_for_inference(path, device):
-    """Returns (model in eval mode, vocab, cfg) from a checkpoint file."""
-    from model import CaptionModel
-    from preprocessing.vocab import Vocabulary
-
     ckpt = torch.load(path, map_location=device)
     cfg = Config(**ckpt["cfg"])
-    cfg.pretrained = False                           # weights come from the checkpoint, no download needed
+    cfg.pretrained = False
     vocab = Vocabulary.from_dict(ckpt["vocab"])
     model = CaptionModel(cfg, len(vocab)).to(device)
     model.load_state_dict(ckpt["model"])

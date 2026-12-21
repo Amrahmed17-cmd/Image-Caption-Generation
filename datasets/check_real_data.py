@@ -1,8 +1,13 @@
+import sys
+from pathlib import Path
+
 import torch
 
-from config import Config
-from dataset import get_loaders
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
+from config import Config
+from datasets.dataset import get_loaders
 
 
 def main():

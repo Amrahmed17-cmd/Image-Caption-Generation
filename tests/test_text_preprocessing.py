@@ -1,10 +1,14 @@
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from prepare_text_data import prepare
-from vocab import END_IDX, PAD_IDX, START_IDX, UNK_IDX, Vocabulary, clean_caption, split_images, tokenize
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from preprocessing.prepare_text_data import prepare
+from preprocessing.vocab import END_IDX, PAD_IDX, START_IDX, UNK_IDX, Vocabulary, clean_caption, split_images, tokenize
 
 
 class TestTextPreprocessing(unittest.TestCase):

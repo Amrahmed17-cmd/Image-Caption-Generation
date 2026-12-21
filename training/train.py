@@ -1,27 +1,22 @@
-"""Training script.
-
-    python train.py                                  # defaults from config.py
-    python train.py --epochs 20 --attention bahdanau
-    python train.py --resume checkpoints/last.pt
-
-Outputs (in cfg.checkpoint_dir):
-    best.pt / last.pt   self-contained checkpoints (weights + cfg + vocab)
-    history.json        [{"epoch", "train_loss", "val_loss", "lr"}, ...]  -> used by the visualization teammate
-"""
 import argparse
 import json
 import os
+import sys
 from dataclasses import fields
+from pathlib import Path
 
 import torch
 import torch.nn as nn
 from tqdm import tqdm
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
 from config import Config
-from dataset import get_loaders
-from model import CaptionModel
+from datasets.dataset import get_loaders
+from models.model import CaptionModel
+from preprocessing.vocab import PAD_IDX
 from utils import get_device, save_checkpoint, set_seed
-from vocab import PAD_IDX
 
 
 def parse_args():
@@ -48,7 +43,7 @@ def run_epoch(model, loader, criterion, device, cfg, optimizer=None):
             targets = captions[:, 1:]
             ce = criterion(logits.reshape(-1, logits.size(-1)), targets.reshape(-1))
             loss = ce
-            if cfg.attention != "none" and cfg.alpha_c > 0:        # encourage looking at every region
+            if cfg.attention != "none" and cfg.alpha_c > 0:
                 loss = loss + cfg.alpha_c * ((1.0 - alphas.sum(dim=1)) ** 2).mean()
             if training:
                 optimizer.zero_grad()
@@ -62,7 +57,6 @@ def run_epoch(model, loader, criterion, device, cfg, optimizer=None):
 
 
 def show_sample(model, loader, vocab, device):
-    """Print one generated caption next to its reference (quick sanity check each epoch)."""
     model.eval()
     images, captions, _ = next(iter(loader))
     tokens, _ = model.generate(images[:1].to(device))

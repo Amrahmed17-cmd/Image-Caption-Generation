@@ -1,25 +1,28 @@
-# beam_search.py
-# Beam search decoding + a script to caption images from the command line.
-
 import argparse
 import os
+import sys
+from pathlib import Path
 
 import torch
 import torch.nn.functional as F
 from PIL import Image
 
-from vocab import END_IDX, PAD_IDX, START_IDX, UNK_IDX
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from datasets.dataset import get_transforms
+from inference.inference import caption_image
+from preprocessing.vocab import END_IDX, PAD_IDX, START_IDX, UNK_IDX
+from utils import get_device, load_for_inference
 
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
 
 
 def norm_score(score, length, length_penalty):
-    # divide by length so short captions don't always win
     return score / (max(length, 1) ** length_penalty)
 
 
 def repeated_words(seq, n):
-    # returns the words that would make an n-gram we already have in seq
     if n <= 0 or len(seq) < n - 1:
         return set()
     last = tuple(seq[len(seq) - (n - 1):]) if n > 1 else ()
@@ -33,16 +36,6 @@ def repeated_words(seq, n):
 @torch.no_grad()
 def beam_search(model, image, beam_size=3, max_len=None, length_penalty=0.7,
                 no_repeat_ngram=0, block_unk=True):
-    """
-    Beam search for a single image (tensor [1,3,H,W], already transformed).
-
-    beam_size=1 is basically greedy.
-    length_penalty: 0 = no normalization, 0.7 works well, 1 = average log prob
-    no_repeat_ngram: 3 means no 3-word phrase can appear twice (0 = off)
-
-    Returns a list of beams sorted best first. Each one is a dict with
-    tokens, logprob, score and alphas (attention weights per word).
-    """
     model.eval()
     if image.dim() == 3:
         image = image.unsqueeze(0)
@@ -51,10 +44,9 @@ def beam_search(model, image, beam_size=3, max_len=None, length_penalty=0.7,
     k = max(1, int(beam_size))
     device = image.device
 
-    feats = model.encoder(image)              # [1, 49, 2048]
+    feats = model.encoder(image)
     h, c = model.decoder.init_state(feats)
 
-    # start with one beam, it becomes k beams after the first step
     seqs = [[]]
     alpha_list = [[]]
     scores = torch.zeros(1, device=device)
@@ -66,7 +58,6 @@ def beam_search(model, image, beam_size=3, max_len=None, length_penalty=0.7,
         logits, (h, c), alpha = model.decoder.step(words, feats.expand(n, -1, -1), (h, c))
         logp = F.log_softmax(logits, dim=-1)
 
-        # tokens we never want to generate
         logp[:, PAD_IDX] = -float("inf")
         logp[:, START_IDX] = -float("inf")
         if block_unk:
@@ -76,7 +67,6 @@ def beam_search(model, image, beam_size=3, max_len=None, length_penalty=0.7,
                 for w in repeated_words(seqs[i], no_repeat_ngram):
                     logp[i, w] = -float("inf")
 
-        # on the last step the only option is <end>
         if t == max_len - 1:
             end_scores = logp[:, END_IDX].clone()
             logp[:] = -float("inf")
@@ -84,7 +74,6 @@ def beam_search(model, image, beam_size=3, max_len=None, length_penalty=0.7,
 
         vocab_size = logp.size(1)
         total = (scores.unsqueeze(1) + logp).view(-1)
-        # take 2k in case some of them end here
         best, best_idx = total.topk(min(2 * k, total.numel()))
 
         new_seqs, new_alphas, new_scores, parents, next_words = [], [], [], [], []
@@ -112,7 +101,6 @@ def beam_search(model, image, beam_size=3, max_len=None, length_penalty=0.7,
         if len(new_seqs) == 0:
             break
 
-        # stop early if nothing still running can beat what we already finished
         if len(done) >= k:
             best_done = max(d["score"] for d in done)
             best_running = max(norm_score(s, max_len, length_penalty) for s in new_scores)
@@ -126,7 +114,6 @@ def beam_search(model, image, beam_size=3, max_len=None, length_penalty=0.7,
         scores = torch.tensor(new_scores, device=device)
         words = torch.tensor(next_words, device=device)
 
-    # if nothing hit <end>, just use whatever is still running
     if len(done) == 0:
         for s, sc, a in zip(seqs, scores.tolist(), alpha_list):
             done.append({"tokens": s, "logprob": sc,
@@ -139,7 +126,6 @@ def beam_search(model, image, beam_size=3, max_len=None, length_penalty=0.7,
 
 
 def load_image(image, transform, device):
-    # image can be a path or a PIL image
     if isinstance(image, str):
         image = Image.open(image)
     return transform(image.convert("RGB")).unsqueeze(0).to(device)
@@ -147,7 +133,6 @@ def load_image(image, transform, device):
 
 def caption_image_beam(model, vocab, image, transform, device, beam_size=3, max_len=None,
                        length_penalty=0.7, no_repeat_ngram=0):
-    # same idea as caption_image in inference.py but with beam search
     x = load_image(image, transform, device)
     beams = beam_search(model, x, beam_size, max_len, length_penalty, no_repeat_ngram)
     for b in beams:
@@ -168,10 +153,6 @@ def get_image_paths(paths):
 
 
 if __name__ == "__main__":
-    from dataset import get_transforms
-    from inference import caption_image
-    from utils import get_device, load_for_inference
-
     parser = argparse.ArgumentParser()
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--image", required=True, nargs="+", help="image files or folders")

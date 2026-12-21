@@ -1,30 +1,15 @@
-"""Image captioning model: CNN encoder + LSTM decoder with a pluggable attention module.
-
-OWNER: skeleton owner. Teammates build on top of these interfaces:
-
-  * Teammate 3 (Attention): write attention.py with class BahdanauAttention(encoder_dim, decoder_dim, attention_dim)
-        forward(features [B,N,D], hidden [B,H]) -> (context [B,D], alpha [B,N])
-    then run with  --attention bahdanau
-  * Teammate 5 (Beam search): use
-        feats = model.encoder(images)                       # [B,N,D]
-        state = model.decoder.init_state(feats)             # (h, c)
-        logits, state, alpha = model.decoder.step(word_ids, feats, state)   # one decoding step
-  * Everyone else: model(images, captions) -> (logits [B,T-1,V], alphas [B,T-1,N])
-    and model.generate(images) -> (token_ids [B,L], alphas [B,L,N])
-"""
 import torch
 import torch.nn as nn
-import torchvision.models as models
+from torchvision import models as tv_models
 
+from models.attention import BahdanauAttention
 from preprocessing.vocab import START_IDX
 
 
 class EncoderCNN(nn.Module):
-    """Pretrained ResNet without the classifier. Output: spatial features [B, N=7*7, D=2048]."""
-
     def __init__(self, name="resnet50", pretrained=True, fine_tune=False, enc_size=7):
         super().__init__()
-        backbone = getattr(models, name)(weights="DEFAULT" if pretrained else None)
+        backbone = getattr(tv_models, name)(weights="DEFAULT" if pretrained else None)
         self.out_dim = backbone.fc.in_features
         self.body = nn.Sequential(*list(backbone.children())[:-2])
         self.pool = nn.AdaptiveAvgPool2d((enc_size, enc_size))
@@ -34,13 +19,11 @@ class EncoderCNN(nn.Module):
 
     def forward(self, images):
         with torch.set_grad_enabled(self.fine_tune and torch.is_grad_enabled()):
-            x = self.pool(self.body(images))          # [B, D, 7, 7]
-        return x.flatten(2).transpose(1, 2)           # [B, 49, D]
+            x = self.pool(self.body(images))
+        return x.flatten(2).transpose(1, 2)
 
 
 class MeanPoolAttention(nn.Module):
-    """Default 'attention': no learning, just averages all regions (same interface as real attention)."""
-
     def forward(self, features, hidden):
         n = features.size(1)
         alpha = features.new_full((features.size(0), n), 1.0 / n)
@@ -51,7 +34,6 @@ def build_attention(cfg, encoder_dim):
     if cfg.attention == "none":
         return MeanPoolAttention()
     if cfg.attention == "bahdanau":
-        from attention import BahdanauAttention      # written by teammate 3
         return BahdanauAttention(encoder_dim, cfg.decoder_dim, cfg.attention_dim)
     raise ValueError(f"Unknown attention type: {cfg.attention}")
 
@@ -73,7 +55,6 @@ class DecoderRNN(nn.Module):
         return torch.tanh(self.init_h(mean)), torch.tanh(self.init_c(mean))
 
     def step(self, word_ids, features, state):
-        """One decoding step. word_ids [B] -> (logits [B,V], new_state, alpha [B,N])."""
         h, c = state
         context, alpha = self.attention(features, h)
         x = torch.cat([self.embedding(word_ids), context], dim=1)
@@ -82,7 +63,6 @@ class DecoderRNN(nn.Module):
         return logits, (h, c), alpha
 
     def forward(self, features, captions):
-        """Teacher forcing. captions [B,T] start with <start>. Predicts tokens 1..T-1."""
         B, T = captions.shape
         steps = T - 1
         state = self.init_state(features)
@@ -105,7 +85,7 @@ class CaptionModel(nn.Module):
     def train(self, mode=True):
         super().train(mode)
         if not self.cfg.fine_tune_encoder:
-            self.encoder.eval()                      # keep BatchNorm frozen when encoder is frozen
+            self.encoder.eval()
         return self
 
     def forward(self, images, captions):
@@ -113,7 +93,6 @@ class CaptionModel(nn.Module):
 
     @torch.no_grad()
     def generate(self, images, max_len=None):
-        """Greedy decoding. Returns (token_ids [B,L], alphas [B,L,N]); cut at <end> with vocab.decode()."""
         max_len = max_len or self.cfg.max_caption_len
         feats = self.encoder(images)
         state = self.decoder.init_state(feats)

@@ -1,10 +1,14 @@
 import argparse
 import csv
 import json
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from vocab import Vocabulary, clean_caption, split_images, tokenize
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from preprocessing.vocab import Vocabulary, clean_caption, split_images, tokenize
 
 
 def read_captions(captions_path):

@@ -1,24 +1,7 @@
-"""Download a random MS-COCO 2017 subset and write captions.txt in the same "image,caption" format the
-Flickr8k version used, so the rest of the pipeline (prepare_text_data.py, dataset.py, training) runs unchanged.
-
-    python preprocessing/download_coco.py
-    python preprocessing/prepare_text_data.py --captions data/captions.txt --output data/processed_text
-
-Options:
-    --num_images 20000   images sampled from COCO 2017 train+val (123,287 images in total)
-    --image_dir  PATH    where the images go                      (default data/images)
-    --cache_dir  PATH    where the 241 MB annotations zip is kept (default data/coco_annotations)
-    --captions_out PATH  the image,caption CSV                    (default data/captions.txt)
-    --seed 42            same seed => same subset on every machine
-
-Each image keeps its first 5 captions (COCO has 5-7 per image), matching Flickr8k's 5 captions per image.
-Images already on disk are skipped, so re-running the script resumes an interrupted download.
-"""
 import argparse
 import csv
 import json
 import random
-import shutil
 import urllib.request
 import zipfile
 from collections import defaultdict
@@ -39,7 +22,6 @@ def resolve(path):
 
 
 def download(url, path, retries=3, progress=False):
-    """Download url to path (via a .part file, so a broken download never looks finished)."""
     if path.is_file():
         return
     tmp = path.with_name(path.name + ".part")
@@ -59,7 +41,6 @@ def download(url, path, retries=3, progress=False):
 
 
 def load_coco_captions(zip_path):
-    """Returns ({file_name: url}, {file_name: [captions]}) for COCO 2017 train + val."""
     urls, captions = {}, defaultdict(list)
     with zipfile.ZipFile(zip_path) as archive:
         for member in CAPTION_FILES:

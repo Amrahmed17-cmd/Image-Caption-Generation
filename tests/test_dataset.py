@@ -1,4 +1,5 @@
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,9 +7,12 @@ from pathlib import Path
 import torch
 from PIL import Image
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
 from config import Config
-from dataset import CaptionDataset, get_loaders, get_transforms, make_collate_fn
-from vocab import Vocabulary
+from datasets.dataset import CaptionDataset, get_loaders, get_transforms, make_collate_fn
+from preprocessing.vocab import Vocabulary
 
 
 class TestImagePipeline(unittest.TestCase):

@@ -1,48 +1,25 @@
-"""
-Predict a caption for one image using the trained Bahdanau Attention checkpoint.
-
-Run from the project root:
-    python predict_image.py
-
-Optional:
-    python predict_image.py "C:\\path\\to\\image.jpg"
-"""
-
 import sys
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import torch
 from PIL import Image
-import matplotlib.pyplot as plt
 
-
-# Make project-root imports work when this file is run directly.
 PROJECT_ROOT = Path(__file__).resolve().parent
-MODELS_DIR = PROJECT_ROOT / "models"
-
-# Some project files use flat imports such as:
-#     from attention import BahdanauAttention      (models/)
-#     from vocab import END_IDX                    (preprocessing/, used by inference/beam_search.py)
-# Add those folders so the imports resolve without editing old files.
-for folder in (PROJECT_ROOT, MODELS_DIR, PROJECT_ROOT / "preprocessing", PROJECT_ROOT / "inference"):
-    if str(folder) not in sys.path:
-        sys.path.insert(0, str(folder))
 
 from config import Config
 from datasets.dataset import get_transforms
-from beam_search import beam_search          # inference/beam_search.py (flat import, like the rest of the project)
+from inference.beam_search import beam_search
 from models.attention_decoder import AttentionCaptionModel
 from preprocessing.vocab import Vocabulary
 
-
 CHECKPOINT_PATH = PROJECT_ROOT / "checkpoints" / "attention" / "best.pt"
 
-BEAM_SIZE = 3          # 1 = greedy
-NO_REPEAT_NGRAM = 3    # no 3-word phrase may appear twice ("a cat ... with a cat")
+BEAM_SIZE = 3
+NO_REPEAT_NGRAM = 3
 
 
 def choose_image():
-    """Open a file picker if the image path was not supplied in the command."""
     try:
         import tkinter as tk
         from tkinter import filedialog
@@ -72,13 +49,12 @@ def load_attention_model(checkpoint_path, device):
             "Make sure checkpoints/attention/best.pt exists."
         )
 
-    # The checkpoint contains the model weights, training config, and vocabulary.
     checkpoint = torch.load(checkpoint_path, map_location=device)
     if not all(key in checkpoint for key in ("model", "cfg", "vocab")):
         raise ValueError("Checkpoint must contain 'model', 'cfg', and 'vocab'.")
 
     cfg = Config(**checkpoint["cfg"])
-    cfg.pretrained = False  # Load the trained encoder weights from the checkpoint.
+    cfg.pretrained = False
     vocab = Vocabulary.from_dict(checkpoint["vocab"])
 
     if cfg.attention != "bahdanau":
@@ -103,8 +79,6 @@ def predict(image_path):
 
     model, vocab, cfg = load_attention_model(CHECKPOINT_PATH, device)
 
-    # Use the exact evaluation preprocessing from datasets/dataset.py:
-    # Resize -> ToTensor -> ImageNet Normalize.
     transform = get_transforms(cfg.image_size)["eval"]
 
     with Image.open(image_path) as source:

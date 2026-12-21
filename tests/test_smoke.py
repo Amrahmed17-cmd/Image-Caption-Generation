@@ -1,10 +1,15 @@
-"""Quick sanity check that needs NO dataset and NO internet:  python test_smoke.py"""
+import sys
+from pathlib import Path
+
 import torch
 import torch.nn as nn
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
 from config import Config
-from model import CaptionModel
-from vocab import PAD_IDX, START_IDX, END_IDX, Vocabulary
+from models.model import CaptionModel
+from preprocessing.vocab import PAD_IDX, Vocabulary
 
 
 def check(attention):
@@ -33,9 +38,5 @@ def check(attention):
 
 if __name__ == "__main__":
     check("none")
-    try:
-        import attention  # noqa: F401  (teammate 3's file)
-        check("bahdanau")
-    except ImportError:
-        print("[skip] attention.py not found yet (teammate 3)")
+    check("bahdanau")
     print("all good")

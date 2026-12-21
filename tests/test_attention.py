@@ -1,24 +1,21 @@
-"""Tests for the Bahdanau attention module and the attention decoder. No dataset and no internet needed.
-
-    python -m unittest tests/test_attention.py -v
-"""
-import os
 import sys
 import unittest
-
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-for folder in ("", "models", "preprocessing", "inference"):
-    sys.path.insert(0, os.path.join(ROOT, folder))   # the project uses flat imports (from model import ...)
+from pathlib import Path
 
 import torch
 import torch.nn as nn
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from config import Config
+from inference.beam_search import beam_search
 from models.attention import BahdanauAttention
 from models.attention_decoder import AttentionCaptionModel, AttentionDecoderRNN
-from config import Config
+from models.model import CaptionModel
 from preprocessing.vocab import PAD_IDX, Vocabulary
 
-B, N, D, H, A = 2, 49, 64, 32, 16          # batch, regions, encoder dim, decoder dim, attention dim
+B, N, D, H, A = 2, 49, 64, 32, 16
 
 
 class TestBahdanauAttention(unittest.TestCase):
@@ -121,7 +118,7 @@ class TestAttentionCaptionModel(unittest.TestCase):
         loss.backward()
 
         self.assertIsNotNone(self.model.decoder.attention.full_att.weight.grad)
-        for p in self.model.encoder.parameters():   # encoder is frozen by default
+        for p in self.model.encoder.parameters():
             self.assertIsNone(p.grad)
 
     def test_generate_shapes(self):
@@ -132,12 +129,10 @@ class TestAttentionCaptionModel(unittest.TestCase):
         self.assertIsInstance(self.vocab.decode(tokens[0].tolist()), str)
 
     def test_checkpoint_loads_into_caption_model(self):
-        from model import CaptionModel   # what utils.load_for_inference() builds
         other = CaptionModel(self.cfg, len(self.vocab))
         other.load_state_dict(self.model.state_dict())
 
     def test_works_with_beam_search(self):
-        from beam_search import beam_search
         beams = beam_search(self.model, self.images[:1], beam_size=2, max_len=5)
         self.assertGreater(len(beams), 0)
         self.assertEqual(beams[0]["alphas"].size(1), 49)

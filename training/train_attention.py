@@ -1,34 +1,22 @@
-"""Training script for the Bahdanau attention model.
-
-    python training/train_attention.py --data_dir data
-    python training/train_attention.py --data_dir data --epochs 20 --batch_size 64
-    python training/train_attention.py --data_dir data --resume checkpoints/attention/last.pt
-
-Same flags as train.py (built from config.py), except --attention which is always "bahdanau".
-
-Outputs (in checkpoints/attention/ by default):
-    best.pt / last.pt   self-contained checkpoints (weights + cfg + vocab)
-    history.json        [{"epoch", "train_loss", "val_loss", "lr"}, ...]
-"""
 import argparse
 import json
 import os
 import sys
 from dataclasses import fields
-
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-for folder in ("", "models", "preprocessing", "datasets", "training"):
-    sys.path.insert(0, os.path.join(ROOT, folder))   # the project uses flat imports (from model import ...)
+from pathlib import Path
 
 import torch
 import torch.nn as nn
 
-from models.attention_decoder import AttentionCaptionModel
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
 from config import Config
 from datasets.dataset import get_loaders
-from train import run_epoch, show_sample
-from utils import get_device, save_checkpoint, set_seed
+from models.attention_decoder import AttentionCaptionModel
 from preprocessing.vocab import PAD_IDX
+from training.train import run_epoch, show_sample
+from utils import get_device, save_checkpoint, set_seed
 
 DEFAULTS = {"checkpoint_dir": os.path.join("checkpoints", "attention")}
 
@@ -46,7 +34,7 @@ def parse_args():
     parser.add_argument("--resume", default=None, help="path to a checkpoint to continue from")
     args = parser.parse_args()
     values = {f.name: getattr(args, f.name) for f in fields(Config) if f.name != "attention"}
-    cfg = Config(**values, attention="bahdanau")   # saved in the checkpoint, so load_for_inference rebuilds it
+    cfg = Config(**values, attention="bahdanau")
     return cfg, args.resume
 
 
@@ -80,7 +68,6 @@ def main():
         print(f"resumed from {resume} at epoch {start_epoch}")
 
     for epoch in range(start_epoch, cfg.epochs):
-        # run_epoch adds the alpha_c regularization because cfg.attention != "none"
         train_loss = run_epoch(model, loaders["train"], criterion, device, cfg, optimizer)
         val_loss = run_epoch(model, loaders["val"], criterion, device, cfg)
         scheduler.step(val_loss)

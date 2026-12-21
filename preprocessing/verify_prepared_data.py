@@ -1,12 +1,16 @@
 import csv
 import json
+import sys
 from pathlib import Path
 
-from vocab import Vocabulary, START_IDX, END_IDX, PAD_IDX, UNK_IDX
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from preprocessing.vocab import Vocabulary, START_IDX, END_IDX, PAD_IDX, UNK_IDX
 
 
 def main():
-    root = Path("processed_text")
+    root = ROOT / "data" / "processed_text"
     with (root / "summary.json").open(encoding="utf-8") as file:
         summary = json.load(file)
     with (root / "vocab.json").open(encoding="utf-8") as file:
