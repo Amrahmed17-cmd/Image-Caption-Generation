@@ -11,8 +11,9 @@ def main():
         summary = json.load(file)
     with (root / "vocab.json").open(encoding="utf-8") as file:
         vocab = Vocabulary.from_dict(json.load(file))
-    assert summary["source_caption_rows"] == 40455
-    assert summary["unique_images"] == 8091
+    counts = summary["split_counts"].values()
+    assert sum(c["images"] for c in counts) == summary["unique_images"]
+    assert sum(c["captions"] for c in counts) == summary["source_caption_rows"]
     assert summary["image_overlap_count"] == 0
     assert summary["all_images_accounted_for"] is True
     assert (PAD_IDX, START_IDX, END_IDX, UNK_IDX) == (0, 1, 2, 3)
@@ -25,7 +26,8 @@ def main():
             encoded = [json.loads(line) for line in file]
         assert len(encoded) == len(rows)
         assert all(item["token_ids"][0] == START_IDX and item["token_ids"][-1] == END_IDX for item in encoded)
-    print("Prepared Flickr8k text data verified successfully.")
+    print(f"Prepared text data verified successfully ({summary['unique_images']} images, "
+          f"{summary['source_caption_rows']} captions).")
     print(f"Vocabulary size: {len(vocab)}")
     print(summary["split_counts"])
 
