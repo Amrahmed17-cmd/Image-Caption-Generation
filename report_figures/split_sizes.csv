@@ -1,0 +1,4 @@
+split,images,captions
+train,16000,80000
+val,2000,10000
+test,2000,10000

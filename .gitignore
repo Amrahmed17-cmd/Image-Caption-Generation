@@ -1,0 +1,11 @@
+.idea/
+.claude/
+
+data/
+
+checkpoints/
+training/checkpoints/
+*.pt
+
+__pycache__/
+*.pyc

@@ -1,0 +1,52 @@
+{
+    "number_of_images": 2000,
+    "baseline": {
+        "BLEU-1": 0.7019001775379367,
+        "BLEU-2": 0.5243884615199624,
+        "BLEU-3": 0.3755382285677885,
+        "BLEU-4": 0.2659389753522017,
+        "METEOR": 0.23225457860169593,
+        "CIDEr": 0.8623208399887139
+    },
+    "attention": {
+        "BLEU-1": 0.7038509836751411,
+        "BLEU-2": 0.5271116948258586,
+        "BLEU-3": 0.37895853250842065,
+        "BLEU-4": 0.2697143655578147,
+        "METEOR": 0.2345411239027385,
+        "CIDEr": 0.8809381823612401
+    },
+    "comparison": {
+        "BLEU-1": {
+            "baseline": 0.7019001775379367,
+            "attention": 0.7038509836751411,
+            "difference": 0.001951
+        },
+        "BLEU-2": {
+            "baseline": 0.5243884615199624,
+            "attention": 0.5271116948258586,
+            "difference": 0.002723
+        },
+        "BLEU-3": {
+            "baseline": 0.3755382285677885,
+            "attention": 0.37895853250842065,
+            "difference": 0.00342
+        },
+        "BLEU-4": {
+            "baseline": 0.2659389753522017,
+            "attention": 0.2697143655578147,
+            "difference": 0.003775
+        },
+        "METEOR": {
+            "baseline": 0.23225457860169593,
+            "attention": 0.2345411239027385,
+            "difference": 0.002287
+        },
+        "CIDEr": {
+            "baseline": 0.8623208399887139,
+            "attention": 0.8809381823612401,
+            "difference": 0.018617
+        }
+    },
+    "difference_definition": "Attention minus Baseline"
+}
