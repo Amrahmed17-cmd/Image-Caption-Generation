@@ -58,7 +58,7 @@ For "player", the attention centers right next to the batter. For linking words 
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Photo<br/>224 x 224"] --> B["ResNet-50<br/>pretrained, frozen"]
     B --> C["49 image regions<br/>2048 features each"]
     C --> D{"Attention"}
