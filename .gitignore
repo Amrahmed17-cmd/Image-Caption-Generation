@@ -1,11 +1,11 @@
 .idea/
+.claude/
 
-# MS-COCO images and annotations are downloaded by preprocessing/download_coco.py, not stored in git
-data/images/
-data/coco_annotations/
+data/
 
-# training outputs and Python cache
 checkpoints/
 training/checkpoints/
 *.pt
+
 __pycache__/
+*.pyc
